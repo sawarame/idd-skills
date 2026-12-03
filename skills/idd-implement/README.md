@@ -70,6 +70,7 @@ If the skill stopped during Goal A, posted clarification questions, and attached
   - **Git** (with `git worktree` support)
 - **Strictly Non-Interactive**: Runs unattended without pausing for chat confirmation.
 - **Isolated `git worktree`**: All edits, tests, builds, commits, and pushes run inside a temporary worktree so your active branch and uncommitted work stay untouched.
+- **Historical Context via `CHANGELOG.md`**: When `CHANGELOG.md` exists in the repository, the skill consults it to trace past modifications and linked Issues/PRs in the affected area.
 - **Bot Authentication & Local Fallback**:
   - When `~/.config/github-app/.env` is configured and valid, comments, PRs, and `git commit` / `git push` run as your GitHub App (`<app-name>[bot]`).
   - When unconfigured or Bot auth/permissions fail, the scripts warn and fall back to your local `gh` / `git` user, automatically adding a language-appropriate AI post marker to comments (`(🤖 Posted by AI)` for English, `（🤖AIによる投稿）` for Japanese).

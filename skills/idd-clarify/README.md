@@ -48,7 +48,7 @@ Once the finalized specification comment is posted on `#123`, trigger autonomous
 
 ## Workflow Overview
 
-1. **Read-Only Issue & Repository Inspection**: Checks `gh auth status`, fetches the target Issue and all existing comments via `gh issue view <issue-number> --comments`, and inspects project conventions and relevant source files without editing files or switching branches.
+1. **Read-Only Issue & Repository Inspection**: Checks `gh auth status`, fetches the target Issue and all existing comments via `gh issue view <issue-number> --comments`, and inspects project conventions, `CHANGELOG.md` (when present, to trace past modifications and linked Issues/PRs), and relevant source files without editing files or switching branches.
 2. **Specification Gap Analysis**: Identifies ambiguities or missing details across scope/non-goals, functional behavior, edge cases/error handling, technical design choices, acceptance criteria, and any unanswered thread questions.
 3. **Interactive Clarification Dialogue**: Summarizes what is already clear, then walks through high-impact ambiguities with concrete codebase-grounded options and recommendations.
 4. **Mandatory Full Preview & Confirmation**: Displays the target repository, Issue, posting `gh` account, optional `question` label removal (when attached), and full Markdown comment body, then waits for your explicit approval.

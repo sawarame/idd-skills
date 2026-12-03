@@ -4,10 +4,11 @@
 
 **Google Antigravity** 対応の Issue 駆動開発（Issue-Driven Development: IDD）プラグインです。
 
-用途に応じて連携する 3 つのスキルを提供します：
+用途に応じて連携する 4 つのスキルを提供します：
 - **`idd-issue`**: やりたいことを AI と対話しながらブレスト・要件整理し、**ローカルでログイン中の `gh` ユーザーとして** GitHub Issue を起票します。
 - **`idd-clarify`**: 既存の Issue 番号を指定して Issue 本文・既存コメント・コードベースを読み込み、仕様として不足・曖昧な点を洗い出して AI と対話形式で仕様を固め、**ローカルでログイン中の `gh` ユーザーとして** Issue コメントに追記します。
 - **`idd-implement`**: 既存の Issue 番号または Pull Request 番号を起点に、要件確認・実装・テスト検証・PR 作成／レビュー対応までを `git worktree` 上で自律実行します。
+- **`idd-changelog`**: GitHub の Issue・PR・Git タグ・GitHub Release から Keep a Changelog 形式で `CHANGELOG.md` を新規作成／差分追記します。各項目に Issue / PR リンクとリリースタグ・リリース済みステータスを備え、`idd-issue`・`idd-clarify`・`idd-implement` が過去の改修経緯を辿るリファレンスも兼ねます。
 
 ## `idd-issue` スキル概要
 
@@ -46,10 +47,22 @@ GitHub の Issue 番号または Pull Request 番号を起点として、以下�
 
 ---
 
+## `idd-changelog` スキル概要
+
+GitHub の Issue・PR・Git タグ・GitHub Release から `CHANGELOG.md` を新規作成または差分更新するスキル（[使い方・プロンプト例](./skills/idd-changelog/README.ja.md) / [`SKILL.md`](./skills/idd-changelog/SKILL.md)）です。
+
+- **全体フロー**: 環境確認＆既存 `CHANGELOG.md` の解析 → Git タグ・GitHub Release・マージ済み PR・完了クローズ済み Issue の読み取り専用収集 → リリースタグ紐づけ・リリース状態判定・重複排除 → Keep a Changelog v1.1.0 形式での整形（PR / Issue リンク付き） → `CHANGELOG.md` の作成・差分追記
+- **既存履歴を保持する差分追記**: 既存の `CHANGELOG.md` がある場合は最新の日付・タグ・記載済み PR / Issue 番号を自動検出し、過去履歴や手動編集を壊さずに最新日付以降の差分のみを追記・昇格します。
+- **Keep a Changelog 準拠＋Issue / PR リンク＋リリース状態表示**: 標準カテゴリ（`Added` / `Changed` / `Deprecated` / `Removed` / `Fixed` / `Security`）および末尾の比較・リリースリンクに準拠しつつ、各項目へクリック可能な `[PR #N](...)` / `[Issue #M](...)` リンクを付与し、リリースタグとリリース状態（`Released` / `Pre-release` / `Draft release` / `Tagged only` / `Unreleased`）を明記します。
+- **AI エージェント向けのリファレンス連携**: `idd-issue`・`idd-clarify`・`idd-implement` は、リポジトリに `CHANGELOG.md` が存在する場合にそれを参照し、過去の改修履歴や関連する Issue / PR を辿って要件整理・仕様確認・実装に活かします。
+- **GitHub 側は読み取り専用＆安全なローカル編集**: ローカルの `gh` CLI を読み取り専用で使用（`gh pr list` / `gh issue list` / `gh release list`。`gh-as-bot.mjs` や GitHub への書き込みは行いません）し、ローカルでも `CHANGELOG.md` の作成・更新のみを行い勝手な `git commit` / `git push` / `git tag` は実行しません。
+
+---
+
 ## 動作仕様（認証の切り替えルール）
 
 > [!NOTE]
-> 以下の Bot / ローカル認証の切り替えルールは **`idd-implement`** に適用されます。**`idd-issue`**（`gh issue create`）および **`idd-clarify`**（`gh issue comment` / 任意の `gh issue edit`）は常にローカルの `gh` CLI でログイン中のユーザーとして直接実行します（`（🤖AIによる投稿）` などの AI 投稿マーカーも付与しません）。
+> 以下の Bot / ローカル認証の切り替えルールは **`idd-implement`** に適用されます。**`idd-issue`**（`gh issue create`）、**`idd-clarify`**（`gh issue comment` / 任意の `gh issue edit`）、および **`idd-changelog`**（読み取り専用の `gh pr list` / `gh issue list` / `gh release list`）は常にローカルの `gh` CLI でログイン中のユーザーとして直接実行します（`（🤖AIによる投稿）` などの AI 投稿マーカーも付与しません）。
 
 | 条件 | 使用される認証主体 | コメント本文および Git コミット・プッシュの挙動 |
 | :--- | :--- | :--- |
@@ -113,7 +126,7 @@ git clone git@github.com:sawarame/idd-skills.git
 
 ### Antigravity 以外の AI エージェント / プロジェクト単位で利用する場合（`git subtree`）
 
-`skills/idd-issue`、`skills/idd-clarify`、および `skills/idd-implement` をそれぞれ `git subtree split` で切り出した専用ブランチ（`idd-issue` / `idd-clarify` / `idd-implement`）を用意しています。これを使うことで、Google Antigravity 以外の AI コーディングエージェントでも対象リポジトリの `.agents/skills` 配下に配置して各スキルを利用できます。
+`skills/idd-issue`、`skills/idd-clarify`、`skills/idd-implement`、および `skills/idd-changelog` をそれぞれ `git subtree split` で切り出した専用ブランチ（`idd-issue` / `idd-clarify` / `idd-implement` / `idd-changelog`）を用意しています。これを使うことで、Google Antigravity 以外の AI コーディングエージェントでも対象リポジトリの `.agents/skills` 配下に配置して各スキルを利用できます。
 
 利用したいリポジトリのルートディレクトリ（作業ツリーがクリーンな状態）で、導入したいスキルのコマンドを実行してください。
 
@@ -138,13 +151,20 @@ git subtree add \
   https://github.com/sawarame/idd-skills.git \
   idd-implement \
   --squash
+
+# idd-changelog（Issue・PR・タグからの CHANGELOG.md 生成・差分更新）
+git subtree add \
+  --prefix=.agents/skills/idd-changelog \
+  https://github.com/sawarame/idd-skills.git \
+  idd-changelog \
+  --squash
 ```
 
 SSH 経由で取得する場合は、リポジトリ URL を `git@github.com:sawarame/idd-skills.git` に置き換えて実行してください。
 
 > [!NOTE]
-> - **AI エージェントに応じた `--prefix` の調整**: 多くの AI エージェントはプロジェクトローカルのスキルを `.agents/skills/` から読み込みますが、利用するツールによっては `.agent/skills/` や `.claude/skills/` などを参照する場合があります。使用するツールに合わせて `--prefix`（例: `--prefix=.agent/skills/idd-issue`、`--prefix=.agent/skills/idd-clarify`、`--prefix=.agent/skills/idd-implement`）を読み替えてください。
-> - **スクリプトのパス（`idd-implement`）**: `idd-implement` の同梱スクリプトは配置したスキルディレクトリ配下の `scripts/`（例: `.agents/skills/idd-implement/scripts/`）に含まれます。[動作確認](#動作確認) のコマンドを手動実行する際は、`~/.gemini/config/plugins/idd-skills/skills/idd-implement/scripts/...` を配置先のパスに読み替えてください。（`idd-issue` および `idd-clarify` はローカルの `gh` CLI を直接利用するため同梱スクリプトはありません。）
+> - **AI エージェントに応じた `--prefix` の調整**: 多くの AI エージェントはプロジェクトローカルのスキルを `.agents/skills/` から読み込みますが、利用するツールによっては `.agent/skills/` や `.claude/skills/` などを参照する場合があります。使用するツールに合わせて `--prefix`（例: `--prefix=.agent/skills/idd-issue`、`--prefix=.agent/skills/idd-clarify`、`--prefix=.agent/skills/idd-implement`、`--prefix=.agent/skills/idd-changelog`）を読み替えてください。
+> - **スクリプトのパス（`idd-implement`）**: `idd-implement` の同梱スクリプトは配置したスキルディレクトリ配下の `scripts/`（例: `.agents/skills/idd-implement/scripts/`）に含まれます。[動作確認](#動作確認) のコマンドを手動実行する際は、`~/.gemini/config/plugins/idd-skills/skills/idd-implement/scripts/...` を配置先のパスに読み替えてください。（`idd-issue`・`idd-clarify`・`idd-changelog` はローカルの `gh` CLI を直接利用するため同梱スクリプトはありません。）
 > - **GitHub App 設定の共有**: `~/.config/github-app/.env` はホームディレクトリ配下に配置するため、どのリポジトリへ導入した場合も `idd-implement` で同様に Bot 認証が利用できます（未設定時はローカルの `gh` / `git` 認証へフォールバックします）。
 
 導入後、各スキルを最新版へ更新する場合は以下を実行します。
@@ -169,6 +189,13 @@ git subtree pull \
   --prefix=.agents/skills/idd-implement \
   https://github.com/sawarame/idd-skills.git \
   idd-implement \
+  --squash
+
+# idd-changelog の更新
+git subtree pull \
+  --prefix=.agents/skills/idd-changelog \
+  https://github.com/sawarame/idd-skills.git \
+  idd-changelog \
   --squash
 ```
 

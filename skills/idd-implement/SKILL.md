@@ -75,6 +75,7 @@ Before starting work, verify the environment and project structure.
         - If the PR is already open and has no pending review feedback, report the existing PR status/URL and exit without creating a duplicate PR.
      4. If no open PR exists for the Issue, continue in **New Issue Implementation Mode (Steps 2–6)**.
 4. Inspect the repository's current codebase and related documentation to understand how the Issue or PR changes relate to the existing architecture and implementation.
+   - If `CHANGELOG.md` exists in the repository, consult it as a historical reference of past modifications and their linked GitHub Issues/PRs. When relevant past entries exist in the affected area, inspect those referenced Issues or PRs (`gh-as-bot.mjs issue view <number>` / `gh-as-bot.mjs pr view <number>`) as needed to preserve prior design intent and backward compatibility.
 
 ---
 

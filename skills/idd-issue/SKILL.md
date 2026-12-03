@@ -39,9 +39,10 @@ Starting from a user's rough idea, problem statement, or feature request, this s
      ```bash
      gh repo view --json nameWithOwner --jq .nameWithOwner
      ```
-3. Inspect relevant project conventions and templates in the current repository:
+3. Inspect relevant project conventions, templates, and historical context in the current repository:
    - Check project guides such as `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `README.md`, and `README.ja.md` for Issue writing or architectural conventions.
    - Check `.github/ISSUE_TEMPLATE/` (Markdown `.md` or YAML `.yml`/`.yaml` templates) and `.github/ISSUE_TEMPLATE.md` if present.
+   - If `CHANGELOG.md` exists, inspect it as a historical reference of past modifications and their linked GitHub Issues/PRs. When relevant past entries exist, inspect the referenced Issues or PRs (`gh issue view <number>` / `gh pr view <number>`) as needed to understand prior design decisions, avoid duplicating past work, and keep new requirements consistent.
 4. Search/inspect the codebase and existing Issues (read-only):
    - Explore relevant source files, modules, and tests to understand technical feasibility, impacted areas, and existing patterns.
    - Check recent/related open Issues to avoid duplicates and identify dependencies:

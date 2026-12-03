@@ -4,10 +4,11 @@
 
 An issue-driven development (IDD) plugin compatible with **Google Antigravity**.
 
-It provides three complementary skills:
+It provides four complementary skills:
 - **`idd-issue`**: Interactively brainstorms ideas with AI against your repository context and posts a structured GitHub Issue **as your locally authenticated `gh` user**.
 - **`idd-clarify`**: Inspects an existing GitHub Issue (including comments and codebase context) by Issue number, identifies missing or ambiguous specifications, clarifies them interactively with you, and posts the finalized specifications as an Issue comment **as your locally authenticated `gh` user**.
 - **`idd-implement`**: Starts from an existing GitHub Issue or Pull Request number and autonomously inspects requirements/reviews, implements and verifies changes in an isolated `git worktree`, and opens or updates Pull Requests.
+- **`idd-changelog`**: Generates or incrementally updates `CHANGELOG.md` from GitHub Issues, Pull Requests, Git tags, and GitHub Releases in Keep a Changelog format with clickable Issue/PR links, release version tags, and explicit release status indicators—also serving as a historical reference index for `idd-issue`, `idd-clarify`, and `idd-implement`.
 
 ## `idd-issue` Skill Documentation
 
@@ -46,10 +47,22 @@ Using the bundled wrapper scripts [`scripts/gh-as-bot.mjs`](./skills/idd-impleme
 
 ---
 
+## `idd-changelog` Skill Documentation
+
+A changelog generation & incremental maintenance skill ([Usage & Prompt Examples](./skills/idd-changelog/README.md) | [`SKILL.md`](./skills/idd-changelog/SKILL.md)) that builds and updates `CHANGELOG.md` from GitHub Issues, Pull Requests, Git tags, and GitHub Releases:
+
+- **End-to-End Flow**: Environment & existing `CHANGELOG.md` inspection → read-only collection of Git tags, GitHub Releases, merged PRs, and completed closed Issues → release-tag mapping, release status classification, and deduplication → Keep a Changelog v1.1.0 formatting with clickable PR/Issue links → writing or incrementally updating `CHANGELOG.md`.
+- **Incremental Delta Updates**: When `CHANGELOG.md` already exists, automatically detects the latest recorded date, version tag, and already-listed PR/Issue numbers to append or promote only subsequent changes while preserving past history and manual edits.
+- **Keep a Changelog + Clickable Links & Release Status**: Follows Keep a Changelog v1.1.0 (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`, plus bottom compare/release links), attaches clickable `[PR #N](...)` and `[Issue #M](...)` links to each entry, maps changes to release tags, and clearly indicates release state (`Released`, `Pre-release`, `Draft release`, `Tagged only — not yet published as a GitHub Release`, or `Unreleased`).
+- **AI Agent Historical Reference**: Designed so `idd-issue`, `idd-clarify`, and `idd-implement` can consult `CHANGELOG.md` (when present) to quickly understand past changes and follow linked Issues/PRs for historical design context.
+- **Read-Only on GitHub & Safe Locally**: Uses your local `gh` CLI strictly read-only (`gh pr list`, `gh issue list`, `gh release list`; never calls `gh-as-bot.mjs` or modifies GitHub resources) and only creates or updates `CHANGELOG.md` without running unrequested `git commit`, `git push`, or `git tag`.
+
+---
+
 ## Behavior (Authentication Switching Rules)
 
 > [!NOTE]
-> The Bot/local authentication switching below applies to **`idd-implement`**. **`idd-issue`** (`gh issue create`) and **`idd-clarify`** (`gh issue comment` / optional `gh issue edit`) always invoke the local `gh` CLI directly as your locally authenticated user (and never append an AI post marker such as `(🤖 Posted by AI)`).
+> The Bot/local authentication switching below applies to **`idd-implement`**. **`idd-issue`** (`gh issue create`), **`idd-clarify`** (`gh issue comment` / optional `gh issue edit`), and **`idd-changelog`** (read-only `gh pr list` / `gh issue list` / `gh release list`) always invoke the local `gh` CLI directly as your locally authenticated user (and never append an AI post marker such as `(🤖 Posted by AI)`).
 
 | Condition | Authentication Identity Used | Comment Body & Git Commit/Push Behavior |
 | :--- | :--- | :--- |
@@ -113,7 +126,7 @@ git clone git@github.com:sawarame/idd-skills.git
 
 ### Other AI Agents / Project-Local Setup (`git subtree`)
 
-Dedicated `idd-issue`, `idd-clarify`, and `idd-implement` branches (split from `skills/idd-issue`, `skills/idd-clarify`, and `skills/idd-implement` via `git subtree split`) are available so that AI coding agents other than Google Antigravity can also use any combination of skills directly from a target repository's `.agents/skills` directory.
+Dedicated `idd-issue`, `idd-clarify`, `idd-implement`, and `idd-changelog` branches (split from `skills/idd-issue`, `skills/idd-clarify`, `skills/idd-implement`, and `skills/idd-changelog` via `git subtree split`) are available so that AI coding agents other than Google Antigravity can also use any combination of skills directly from a target repository's `.agents/skills` directory.
 
 Run the following command(s) at the root of your target repository (requires a clean working tree):
 
@@ -138,13 +151,20 @@ git subtree add \
   https://github.com/sawarame/idd-skills.git \
   idd-implement \
   --squash
+
+# idd-changelog: CHANGELOG.md generation & incremental update from Issues, PRs, and tags
+git subtree add \
+  --prefix=.agents/skills/idd-changelog \
+  https://github.com/sawarame/idd-skills.git \
+  idd-changelog \
+  --squash
 ```
 
 If you prefer SSH, replace the repository URL with `git@github.com:sawarame/idd-skills.git`.
 
 > [!NOTE]
-> - **Adjusting `--prefix` for your AI agent**: Many agents read project-local skills from `.agents/skills/`, while some tools use `.agent/skills/` or `.claude/skills/`. Adjust `--prefix` (for example, `--prefix=.agent/skills/idd-issue`, `--prefix=.agent/skills/idd-clarify`, or `--prefix=.agent/skills/idd-implement`) to match your AI agent's skill directory.
-> - **Script paths (`idd-implement`)**: `idd-implement`'s bundled helper scripts are located under the installed skill's `scripts/` directory (e.g., `.agents/skills/idd-implement/scripts/`). When running the commands in [Verification](#verification) manually, replace `~/.gemini/config/plugins/idd-skills/skills/idd-implement/scripts/...` with your installed path. (`idd-issue` and `idd-clarify` use your local `gh` CLI directly and have no bundled scripts.)
+> - **Adjusting `--prefix` for your AI agent**: Many agents read project-local skills from `.agents/skills/`, while some tools use `.agent/skills/` or `.claude/skills/`. Adjust `--prefix` (for example, `--prefix=.agent/skills/idd-issue`, `--prefix=.agent/skills/idd-clarify`, `--prefix=.agent/skills/idd-implement`, or `--prefix=.agent/skills/idd-changelog`) to match your AI agent's skill directory.
+> - **Script paths (`idd-implement`)**: `idd-implement`'s bundled helper scripts are located under the installed skill's `scripts/` directory (e.g., `.agents/skills/idd-implement/scripts/`). When running the commands in [Verification](#verification) manually, replace `~/.gemini/config/plugins/idd-skills/skills/idd-implement/scripts/...` with your installed path. (`idd-issue`, `idd-clarify`, and `idd-changelog` use your local `gh` CLI directly and have no bundled scripts.)
 > - **GitHub App configuration**: `~/.config/github-app/.env` is stored in your home directory, so `idd-implement` Bot authentication works the same way across repositories. (Without it, `idd-implement` falls back to your local `gh` / `git` credentials.)
 
 To pull future updates for any skill into your repository:
@@ -169,6 +189,13 @@ git subtree pull \
   --prefix=.agents/skills/idd-implement \
   https://github.com/sawarame/idd-skills.git \
   idd-implement \
+  --squash
+
+# Update idd-changelog
+git subtree pull \
+  --prefix=.agents/skills/idd-changelog \
+  https://github.com/sawarame/idd-skills.git \
+  idd-changelog \
   --squash
 ```
 

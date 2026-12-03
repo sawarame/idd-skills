@@ -51,8 +51,9 @@ This skill bridges rough Issues (or Issues paused by `/idd-implement` with open 
    *(You may also run `gh issue view <issue-number> --json number,title,body,state,labels,url,comments` for structured inspection.)*
    - If the Issue is `CLOSED`, inform the user of its state and confirm whether they still want to clarify specifications on it.
    - Pay special attention to existing comments—especially any open questions previously posted by reviewers or by `/idd-implement` (Goal A), and note whether the `question` label is currently attached.
-4. Inspect relevant project conventions and codebase files (read-only):
+4. Inspect relevant project conventions, historical context, and codebase files (read-only):
    - Check project guides such as `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `README.md`, and `README.ja.md`.
+   - If `CHANGELOG.md` exists, inspect it as a historical reference of past modifications and their linked GitHub Issues/PRs. When entries relate to the target Issue's domain, follow the linked Issues or PRs (`gh issue view <number>` / `gh pr view <number>`) as needed so gap analysis, backward-compatibility checks, and recommendations reflect prior design decisions.
    - Inspect relevant source files, types/schemas, configuration, and tests referenced by or related to the Issue so your gap analysis and recommendations are grounded in the actual codebase.
 
 ### 2. Gap Analysis — Identify Missing or Ambiguous Specifications

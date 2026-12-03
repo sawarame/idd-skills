@@ -52,7 +52,7 @@ Once the Issue is created (for example, `#123`), you can trigger autonomous impl
 
 ## Workflow Overview
 
-1. **Read-Only Repository Exploration**: Checks `gh auth status`, repository conventions (`CONTRIBUTING.md`, `AGENTS.md`, `README*`), `.github/ISSUE_TEMPLATE/`, relevant source files, open Issues (to avoid duplicates), and existing labels without editing files or switching branches.
+1. **Read-Only Repository Exploration**: Checks `gh auth status`, repository conventions (`CONTRIBUTING.md`, `AGENTS.md`, `README*`), `CHANGELOG.md` (when present, to reference past modifications and linked Issues/PRs), `.github/ISSUE_TEMPLATE/`, relevant source files, open Issues (to avoid duplicates), and existing labels without editing files or switching branches.
 2. **Interactive Brainstorming**: Refines background & purpose, concrete requirements/specifications, out-of-scope boundaries, technical considerations, and acceptance criteria through concise dialogue.
 3. **Mandatory Full Preview & Confirmation**: Displays the target repository, posting `gh` account, title, optional labels/assignees, and full Markdown body, then waits for your explicit approval.
 4. **Create Issue as Local `gh` User**: Posts directly with `gh issue create` under your personal `gh` account.
