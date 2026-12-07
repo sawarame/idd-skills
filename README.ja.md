@@ -2,7 +2,7 @@
 
 [English](./README.md) | [日本語](./README.ja.md)
 
-**Google Antigravity** 対応の Issue 駆動開発（Issue-Driven Development: IDD）プラグインです。
+**Google Antigravity**・**Claude Code** などに対応した Issue 駆動開発（Issue-Driven Development: IDD）プラグイン／スキル集です。
 
 用途に応じて連携する 4 つのスキルを提供します：
 - **`idd-issue`**: やりたいことを AI と対話しながらブレスト・要件整理し、**ローカルでログイン中の `gh` ユーザーとして** GitHub Issue を起票します。
@@ -123,6 +123,62 @@ SSH 経由でクローンする場合は以下を実行してください。
 cd ~/.gemini/config/plugins
 git clone git@github.com:sawarame/idd-skills.git
 ```
+
+### Claude Code の場合（グローバル利用：`git clone` + シンボリックリンク）
+
+このリポジトリを任意の場所へクローンし、各スキルフォルダを `~/.claude/skills/<スキル名>` へシンボリックリンクで紐づけることで、Claude Code の全プロジェクトから `/idd-issue`・`/idd-clarify`・`/idd-implement`・`/idd-changelog` を利用できます。
+
+#### 1. リポジトリのクローン
+
+```bash
+# 保存先ディレクトリを作成してクローン（SSH の場合は git@github.com:sawarame/idd-skills.git に読み替え）
+mkdir -p ~/.local/share
+git clone https://github.com/sawarame/idd-skills.git ~/.local/share/idd-skills
+```
+
+> [!TIP]
+> **Google Antigravity と併用する場合**: 上記の手順で `~/.gemini/config/plugins/idd-skills` にクローン済みであれば、改めてクローンする必要はありません。次の手順の `IDD_SKILLS_DIR` に `"$HOME/.gemini/config/plugins/idd-skills"` を指定して同じ実体を共有できます。
+
+#### 2. `~/.claude/skills` へ各スキルのシンボリックリンクを作成
+
+すでに他の Claude Code 用スキルを置いている環境とも共存できるよう、スキル単位で絶対パスのシンボリックリンクを作成します。
+
+```bash
+# クローン先のパスを指定（Antigravity と併用する場合は "$HOME/.gemini/config/plugins/idd-skills" に変更）
+IDD_SKILLS_DIR="$HOME/.local/share/idd-skills"
+
+# Claude Code のグローバルスキルディレクトリを作成
+mkdir -p ~/.claude/skills
+
+# 4 つのスキルそれぞれへのシンボリックリンクを作成（必要なスキルだけに絞ることも可能）
+for skill in idd-issue idd-clarify idd-implement idd-changelog; do
+  ln -sfn "$IDD_SKILLS_DIR/skills/$skill" "$HOME/.claude/skills/$skill"
+done
+```
+
+リンクが正しく作成されているか確認します：
+
+```bash
+ls -la ~/.claude/skills/idd-*
+```
+
+リンク作成後、Claude Code を起動（すでに起動中の場合は再起動）すると、`/idd-issue`・`/idd-clarify`・`/idd-implement`・`/idd-changelog` が利用可能になります。
+
+#### 3. 更新とリンク解除
+
+クローン元で `git pull` するだけで、リンク先のすべてのスキルが最新版へ反映されます。
+
+```bash
+# 最新版へ更新（Antigravity 併用時は ~/.gemini/config/plugins/idd-skills を指定）
+git -C ~/.local/share/idd-skills pull
+
+# リンクを解除する場合
+rm ~/.claude/skills/idd-issue ~/.claude/skills/idd-clarify ~/.claude/skills/idd-implement ~/.claude/skills/idd-changelog
+```
+
+> [!NOTE]
+> - **スクリプトのパス（`idd-implement`）**: [動作確認](#動作確認) のコマンドを手動実行する際は、`~/.gemini/config/plugins/idd-skills/skills/idd-implement/scripts/...` を `~/.claude/skills/idd-implement/scripts/...` に読み替えて実行できます。
+> - **GitHub App 設定の共有**: `~/.config/github-app/.env` はホームディレクトリ配下に配置するため、Antigravity でも Claude Code でも同じ Bot 認証設定がそのまま利用できます（未設定時はローカルの `gh` / `git` 認証へフォールバックします）。
 
 ### Antigravity 以外の AI エージェント / プロジェクト単位で利用する場合（`git subtree`）
 

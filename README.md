@@ -2,9 +2,10 @@
 
 [English](./README.md) | [日本語](./README.ja.md)
 
-An issue-driven development (IDD) plugin compatible with **Google Antigravity**.
+An issue-driven development (IDD) plugin and skill collection compatible with **Google Antigravity**, **Claude Code**, and other AI coding agents.
 
 It provides four complementary skills:
+
 - **`idd-issue`**: Interactively brainstorms ideas with AI against your repository context and posts a structured GitHub Issue **as your locally authenticated `gh` user**.
 - **`idd-clarify`**: Inspects an existing GitHub Issue (including comments and codebase context) by Issue number, identifies missing or ambiguous specifications, clarifies them interactively with you, and posts the finalized specifications as an Issue comment **as your locally authenticated `gh` user**.
 - **`idd-implement`**: Starts from an existing GitHub Issue or Pull Request number and autonomously inspects requirements/reviews, implements and verifies changes in an isolated `git worktree`, and opens or updates Pull Requests.
@@ -64,9 +65,9 @@ A changelog generation & incremental maintenance skill ([Usage & Prompt Examples
 > [!NOTE]
 > The Bot/local authentication switching below applies to **`idd-implement`**. **`idd-issue`** (`gh issue create`), **`idd-clarify`** (`gh issue comment` / optional `gh issue edit`), and **`idd-changelog`** (read-only `gh pr list` / `gh issue list` / `gh release list`) always invoke the local `gh` CLI directly as your locally authenticated user (and never append an AI post marker such as `(🤖 Posted by AI)`).
 
-| Condition | Authentication Identity Used | Comment Body & Git Commit/Push Behavior |
-| :--- | :--- | :--- |
-| `~/.config/github-app/.env` **exists and Bot authentication succeeds** | Installation Access Token of the GitHub App (`<app-name>[bot]`) specified in `.env` | Comments/PRs are posted as-is (GitHub displays the `[bot]` badge); `git commit` uses `<app-slug>[bot]` author/committer (`<bot-user-id>+<app-slug>[bot]@users.noreply.github.com`); `git push` authenticates via Bot token over HTTPS |
+| Condition                                                                   | Authentication Identity Used                                                                                                         | Comment Body & Git Commit/Push Behavior                                                                                                                                                                                                                              |
+| :-------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `~/.config/github-app/.env` **exists and Bot authentication succeeds**      | Installation Access Token of the GitHub App (`<app-name>[bot]`) specified in `.env`                                                  | Comments/PRs are posted as-is (GitHub displays the `[bot]` badge); `git commit` uses `<app-slug>[bot]` author/committer (`<bot-user-id>+<app-slug>[bot]@users.noreply.github.com`); `git push` authenticates via Bot token over HTTPS                                |
 | GitHub App configuration is missing, or **authentication/permission fails** | Falls back with a warning to the user currently logged into the local `gh` CLI (`gh auth status`) / local `git` config & credentials | Comments automatically append a language-appropriate AI post marker after the first heading (e.g., `(🤖 Posted by AI)` for English, `（🤖AIによる投稿）` for Japanese); `git commit` / `git push` fall back to your local `git` author configuration and credentials |
 
 > [!NOTE]
@@ -82,7 +83,7 @@ A changelog generation & incremental maintenance skill ([Usage & Prompt Examples
   - Must be authenticated via `gh auth login` if not using a GitHub App
   - If you use **GitHub Projects (Projects v2)** on a **personal (`User`)** repository, ensure your local `gh` CLI includes the `project` scope (`gh auth refresh -s project`), even when using a GitHub App Bot for comments and PRs.
 - **Git** (with `git worktree` support)
-- **GitHub Projects (Projects v2)** *(Required if you want automatic status transitions)*
+- **GitHub Projects (Projects v2)** _(Required if you want automatic status transitions)_
   - Legacy Projects (classic) are not supported; use **Projects v2**.
   - If the repository/Issue does not use open Projects v2, the skill automatically skips Project status updates and continues the workflow.
 
@@ -92,10 +93,10 @@ A changelog generation & incremental maintenance skill ([Usage & Prompt Examples
 
 To enable automatic status tracking during `idd-implement`, set up an open **GitHub Projects (Projects v2)** board linked to your repository (or add your target Issues to an open Project v2) with a single-select **`Status`** field containing the following options:
 
-| Status Option | Required | Timing of Update | Behavior When Missing |
-| :--- | :---: | :--- | :--- |
+| Status Option     |  Required   | Timing of Update                                                                                                               | Behavior When Missing                          |
+| :---------------- | :---------: | :----------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------- |
 | **`In Progress`** | Recommended | Immediately before implementation begins (after posting the spec comment, before creating the `git worktree` and editing code) | Outputs a warning and continues implementation |
-| **`In Review`** | Optional | Immediately after the Pull Request is created | Skips cleanly without warning |
+| **`In Review`**   |  Optional   | Immediately after the Pull Request is created                                                                                  | Skips cleanly without warning                  |
 
 - Other standard statuses (such as `Todo` / `Backlog` before starting, or `Done` via GitHub's built-in workflow when the PR is merged and closes the Issue) can be configured freely as usual.
 - **`question` Label**: When clarification is needed (Goal A), the skill automatically adds the `question` label to the Issue (creating it if it does not exist yet). Once clarifications are resolved and implementation starts (Goal B), the `question` label is automatically removed.
@@ -123,6 +124,63 @@ If you prefer to clone via SSH, run the following commands:
 cd ~/.gemini/config/plugins
 git clone git@github.com:sawarame/idd-skills.git
 ```
+
+### Claude Code (Global Setup via `git clone` + Symlinks)
+
+By cloning this repository to a local directory and symlinking each skill folder into `~/.claude/skills/<skill-name>`, you can use `/idd-issue`, `/idd-clarify`, `/idd-implement`, and `/idd-changelog` across all projects in **Claude Code**.
+
+#### 1. Clone the Repository
+
+```bash
+# Create the target directory and clone (replace URL with git@github.com:sawarame/idd-skills.git for SSH)
+mkdir -p ~/.local/share
+git clone https://github.com/sawarame/idd-skills.git ~/.local/share/idd-skills
+```
+
+> [!TIP]
+> **Using alongside Google Antigravity**: If you have already cloned this repository to `~/.gemini/config/plugins/idd-skills` following the steps above, you do not need to clone it again. Simply set `IDD_SKILLS_DIR="$HOME/.gemini/config/plugins/idd-skills"` in the next step to share a single copy.
+
+#### 2. Symlink Each Skill into `~/.claude/skills`
+
+Create per-skill symlinks using absolute paths so they safely coexist with any other Claude Code skills you may already have.
+
+```bash
+# Path to your cloned repository (use "$HOME/.gemini/config/plugins/idd-skills" if sharing with Antigravity)
+IDD_SKILLS_DIR="$HOME/.local/share/idd-skills"
+
+# Create Claude Code's global skills directory if it does not exist
+mkdir -p ~/.claude/skills
+
+# Symlink all four skills (you can also specify only the skills you need)
+for skill in idd-issue idd-clarify idd-implement idd-changelog; do
+  ln -sfn "$IDD_SKILLS_DIR/skills/$skill" "$HOME/.claude/skills/$skill"
+done
+```
+
+Verify that the symlinks point to the expected skill directories:
+
+```bash
+ls -la ~/.claude/skills/idd-*
+```
+
+Start (or restart) Claude Code to load `/idd-issue`, `/idd-clarify`, `/idd-implement`, and `/idd-changelog`.
+
+#### 3. Updating and Removing Symlinks
+
+Running `git pull` in the cloned repository immediately updates all linked skills.
+
+```bash
+# Pull the latest updates (use ~/.gemini/config/plugins/idd-skills if sharing with Antigravity)
+git -C ~/.local/share/idd-skills pull
+
+# Remove the symlinks if no longer needed
+rm ~/.claude/skills/idd-issue ~/.claude/skills/idd-clarify ~/.claude/skills/idd-implement ~/.claude/skills/idd-changelog
+```
+
+> [!NOTE]
+>
+> - **Script paths (`idd-implement`)**: When running the commands in [Verification](#verification) manually, replace `~/.gemini/config/plugins/idd-skills/skills/idd-implement/scripts/...` with `~/.claude/skills/idd-implement/scripts/...`.
+> - **Shared GitHub App configuration**: Because `~/.config/github-app/.env` is stored in your home directory, the same Bot authentication setup works automatically in both Google Antigravity and Claude Code (falling back to local `gh` / `git` credentials when unconfigured).
 
 ### Other AI Agents / Project-Local Setup (`git subtree`)
 
@@ -163,6 +221,7 @@ git subtree add \
 If you prefer SSH, replace the repository URL with `git@github.com:sawarame/idd-skills.git`.
 
 > [!NOTE]
+>
 > - **Adjusting `--prefix` for your AI agent**: Many agents read project-local skills from `.agents/skills/`, while some tools use `.agent/skills/` or `.claude/skills/`. Adjust `--prefix` (for example, `--prefix=.agent/skills/idd-issue`, `--prefix=.agent/skills/idd-clarify`, `--prefix=.agent/skills/idd-implement`, or `--prefix=.agent/skills/idd-changelog`) to match your AI agent's skill directory.
 > - **Script paths (`idd-implement`)**: `idd-implement`'s bundled helper scripts are located under the installed skill's `scripts/` directory (e.g., `.agents/skills/idd-implement/scripts/`). When running the commands in [Verification](#verification) manually, replace `~/.gemini/config/plugins/idd-skills/skills/idd-implement/scripts/...` with your installed path. (`idd-issue`, `idd-clarify`, and `idd-changelog` use your local `gh` CLI directly and have no bundled scripts.)
 > - **GitHub App configuration**: `~/.config/github-app/.env` is stored in your home directory, so `idd-implement` Bot authentication works the same way across repositories. (Without it, `idd-implement` falls back to your local `gh` / `git` credentials.)
@@ -216,7 +275,7 @@ If you want AI-generated Issue comments and Pull Requests to be separated from y
    - **Pull requests**: `Read and write` (required to create and update PRs)
    - **Contents**: `Read and write` (required so `git-as-bot.mjs` can perform `git push` using the Bot token; if set to `Read-only`, `git-as-bot.mjs` logs a warning and falls back to your local `git` credentials for `git push`)
    - **Metadata**: Automatically set to `Read-only`.
-   - *(If using an **Organization** with GitHub Projects v2)* Under **Permissions** → **Organization permissions**, also set **Projects** to `Read and write` (do not confuse this with Repository-level Projects, which applies only to Projects classic). After installing or updating permissions on the Organization, approve them via **Accept new permissions**.
+   - _(If using an **Organization** with GitHub Projects v2)_ Under **Permissions** → **Organization permissions**, also set **Projects** to `Read and write` (do not confuse this with Repository-level Projects, which applies only to Projects classic). After installing or updating permissions on the Organization, approve them via **Accept new permissions**.
 5. Under **Where can this GitHub App be installed?**, select **Only on this account**, then click **Create GitHub App**.
 6. On the created app's settings page, note the **App ID** (numeric) shown in the **About** section.
 7. Scroll down to the **Private keys** section on the same page, click **Generate a private key**, and download the `.pem` file.
@@ -254,12 +313,12 @@ chmod 600 ~/.config/github-app/.env
 
 #### Configurable Variables
 
-| Variable Name | Required | Description |
-| :--- | :---: | :--- |
-| `GITHUB_APP_ID` | Required | The **App ID** (numeric) from your GitHub App settings page |
-| `GITHUB_APP_PRIVATE_KEY_PATH` | Required | Path to the `.pem` file. Supports `~`, `$HOME`, `${HOME}`, or a path relative to `.env` |
-| `GITHUB_APP_INSTALLATION_ID` | Optional | Specify only if you want to pin a specific Installation ID (auto-detected from the target repository when omitted) |
-| `GITHUB_APP_ENV_FILE` | Optional | When set as an environment variable, specifies an alternative `.env` file path instead of the default `~/.config/github-app/.env` |
+| Variable Name                 | Required | Description                                                                                                                       |
+| :---------------------------- | :------: | :-------------------------------------------------------------------------------------------------------------------------------- |
+| `GITHUB_APP_ID`               | Required | The **App ID** (numeric) from your GitHub App settings page                                                                       |
+| `GITHUB_APP_PRIVATE_KEY_PATH` | Required | Path to the `.pem` file. Supports `~`, `$HOME`, `${HOME}`, or a path relative to `.env`                                           |
+| `GITHUB_APP_INSTALLATION_ID`  | Optional | Specify only if you want to pin a specific Installation ID (auto-detected from the target repository when omitted)                |
+| `GITHUB_APP_ENV_FILE`         | Optional | When set as an environment variable, specifies an alternative `.env` file path instead of the default `~/.config/github-app/.env` |
 
 ---
 
@@ -299,7 +358,7 @@ node ~/.gemini/config/plugins/idd-skills/skills/idd-implement/scripts/git-as-bot
   `gh-as-bot.mjs` and `git-as-bot.mjs` read `.env` and `.pem` internally and pass the acquired Installation Access Token strictly in memory—via the `GH_TOKEN` environment variable for `gh` and an in-memory `IDD_GIT_BOT_TOKEN` environment variable paired with a temporary `GIT_ASKPASS` script (without embedding tokens into CLI arguments, remote URLs, or `.git/config`) for `git`. They never cache tokens to disk or print keys/tokens to stdout. [SKILL.md](./skills/idd-implement/SKILL.md) also prohibits AI agents from directly reading `.env` or `.pem` files.
 - **Bot Identity and Authentication During `git commit` / `git push`**
   When GitHub App configuration is present and valid, `git-as-bot.mjs` commits using the Bot's GitHub identity (`<app-slug>[bot]` / `<bot-user-id>+<app-slug>[bot]@users.noreply.github.com`) and pushes over HTTPS using the Bot's Installation Access Token (even if your local `origin` remote uses SSH, via temporary `-c` config overrides that leave `.git/config` untouched). If Bot configuration is missing, Bot authentication fails, or `git push` fails due to missing `Contents: Read and write` permission, `git-as-bot.mjs` logs a warning and falls back to your local `git` author settings and credentials.
-  *Note: Having the Bot create commits and the PR also lets you cleanly separate AI commits and review/approve the PR using your personal GitHub account.*
+  _Note: Having the Bot create commits and the PR also lets you cleanly separate AI commits and review/approve the PR using your personal GitHub account._
 
 ---
 
