@@ -50,7 +50,6 @@ Before starting work, verify the environment and project structure.
 ## Execution Steps
 
 ### 1. Identify Target (Issue or PR), Record Current State, and Inspect Details
-
 1. Obtain the specified Issue or Pull Request number (e.g., `#123` / `123`, `PR #45`, or a GitHub Issue/PR URL). If no number is provided, do not ask interactively; output a message stating that no Issue or PR number was specified and exit.
 2. Record the **original repository root path** and **original branch name** (`git branch --show-current`) at the start. Do not modify any uncommitted changes or the checked-out branch in the original working directory.
 3. Determine whether the target enters **PR Review Response Mode (Goal C)** or **New Issue Implementation Mode (Goal A / Goal B)**:
@@ -58,7 +57,6 @@ Before starting work, verify the environment and project structure.
      ```bash
      node <skill-dir>/scripts/gh-as-bot.mjs pr view <pr-number> --json number,title,body,state,isDraft,headRefName,baseRefName,isCrossRepository,reviewDecision,url,comments,reviews,closingIssuesReferences
      ```
-
      - If the PR is `MERGED` or `CLOSED`, report its current state and exit without making changes (unless a separate open Issue requires implementation).
      - Also fetch **inline diff review comments and review thread resolution status** (note that `pr view` does not include inline line-level comments or `isResolved` status):
        ```bash
@@ -87,7 +85,6 @@ Before starting work, verify the environment and project structure.
 Follow these steps when responding to review feedback on an existing open PR (Goal C).
 
 #### R1. Triage Review Feedback and Check for Ambiguities
-
 1. Review all feedback on the PR:
    - `reviews` (focusing on `CHANGES_REQUESTED`, `COMMENTED`, and review summary bodies)
    - Top-level `comments` on the PR
@@ -102,7 +99,6 @@ Follow these steps when responding to review feedback on an existing open PR (Go
 4. If no actionable review items remain (all feedback is already addressed or resolved), report that status and exit without making empty commits.
 
 #### R2. Prepare Project Status and Worktree on the Existing PR Branch
-
 1. If a linked Issue exists and the `question` label is attached, remove it (`gh-as-bot.mjs issue edit <issue-number> --remove-label "question"`).
 2. If a linked Issue exists and GitHub Projects v2 is used, update the Issue's Project `Status` to `In Progress` immediately before modifying code:
    ```bash
@@ -118,14 +114,12 @@ Follow these steps when responding to review feedback on an existing open PR (Go
 5. **Execute all implementation, verification, commit, and push operations inside this worktree directory.**
 
 #### R3. Implement Review Fixes and Verify (Inside the Worktree)
-
 1. Implement fixes for every actionable review comment while preserving existing behavior and linked Issue requirements.
 2. Add or update unit/integration tests covering the review feedback and edge cases.
 3. Run all verification commands defined in the project (unit tests, integration tests, build, type checks, lint) inside the worktree until **every check passes**.
    - If an unexpected ambiguity is discovered mid-fix, post a clarification comment on the PR, clean up the worktree, restore the original branch, exit, and report.
 
 #### R4. Commit, Push, Reply to PR Reviews, Update Status, and Restore Branch
-
 1. Confirm all tests and build checks pass, then stage and commit your changes in the worktree via `git-as-bot.mjs` following the project's commit conventions:
    ```bash
    node <skill-dir>/scripts/git-as-bot.mjs commit -m "<commit-message>"
@@ -136,7 +130,7 @@ Follow these steps when responding to review feedback on an existing open PR (Go
      ```bash
      node <skill-dir>/scripts/gh-as-bot.mjs api repos/{owner}/{repo}/pulls/<pr-number>/comments/<comment-id>/replies -f body="<reply-body>"
      ```
-     _(Do not forcibly resolve human reviewers' threads unless explicitly requested; leave them for the reviewer to verify and resolve.)_
+     *(Do not forcibly resolve human reviewers' threads unless explicitly requested; leave them for the reviewer to verify and resolve.)*
    - Post an overall PR summary comment listing all addressed review points, modified files, commit SHA(s), and exact verification commands/results (see the PR Review Response Template below):
      ```bash
      node <skill-dir>/scripts/gh-as-bot.mjs pr comment <pr-number> --body "<pr-review-response-summary>"
@@ -162,7 +156,6 @@ Follow these steps when responding to review feedback on an existing open PR (Go
 Follow Steps 2–6 when implementing an Issue that does not yet have an open PR.
 
 ### 2. Review Open Questions / Decisions and Branch Accordingly
-
 Cross-check the Issue details (including existing comments) against the codebase and examine the following:
 
 - Functional boundaries (what is in and out of scope for this task)
@@ -171,7 +164,6 @@ Cross-check the Issue details (including existing comments) against the codebase
 - Contradictions or conflicts with existing specifications or project conventions
 
 **If decisions are needed or open questions are found**:
-
 1. Structure the points into "Open Questions / Decisions Needed", "Possible Options (include a recommended option with rationale if applicable)", and "Impact on Implementation".
 2. Compose a comment for the target Issue and post it directly **without asking the user for prior confirmation or permission**.
    - Example: `node <skill-dir>/scripts/gh-as-bot.mjs issue comment <issue-number> --body "<comment-body>"`
@@ -185,13 +177,11 @@ Cross-check the Issue details (including existing comments) against the codebase
    - When specifications or implementation direction cannot be finalized, **stop without proceeding to implementation** as soon as the comment is posted and the `question` label is handled, and output the posted comment, label status, and the Issue URL in your final report. Do not ask the user for answers in chat or pause waiting for a response.
 
 **If implementation requirements are sufficiently clear**:
-
 - Do not post unnecessary clarification comments; proceed directly to Step 3.
 
 > **Note**: **At any point** during Steps 3–5, if a new decision point or ambiguity is discovered, similarly post a comment to the Issue; if implementation cannot continue, clean up any created worktree, return to the original directory and original branch, exit, and report.
 
 ### 3. Document Pre-Implementation Specifications & Technical Requirements as an Issue Comment
-
 Before starting implementation, articulate the planned implementation based on the Issue requirements and codebase investigation, and **record it as a comment on the target Issue**.
 
 1. Concisely and clearly organize the following aspects (see the template example below):
@@ -214,18 +204,16 @@ Before starting implementation, articulate the planned implementation based on t
 5. Only after completing Steps 3.1–3.4 above, proceed immediately to Step 4 without waiting for confirmation.
 
 ### 4. Set Up an Isolated Working Environment with `git worktree`
-
 To avoid affecting any ongoing work in the original working directory (such as uncommitted changes or the currently checked-out branch), **create a dedicated working directory and branch using `git worktree`**.
 
 1. Run `git fetch origin` (or equivalent) to check the latest base branch (typically the repository's default branch `origin/main` / `origin/master`, or the base branch defined by project conventions).
 2. Choose a new working branch name following the project's naming conventions (e.g., `feat/issue-<issue-number>-<summary>` or `fix/issue-<issue-number>-<summary>`; if a working branch for the Issue already exists, use it).
 3. Create the worktree at a path that does not pollute the original repository's working tree or `git status` (e.g., `../.worktrees/<repo>-issue-<issue-number>` under the repository's parent directory, or a `.gitignore`d `.worktrees/` directory if configured in the project).
    - Example: `git worktree add -b <working-branch> <worktree-path> <base-branch>`
-   - _Note: Because the same branch cannot be checked out in multiple worktrees simultaneously, always create (or specify) a dedicated branch for the Issue._
+   - *Note: Because the same branch cannot be checked out in multiple worktrees simultaneously, always create (or specify) a dedicated branch for the Issue.*
 4. **Execute all subsequent steps (Steps 5–6: implementation, test/build verification, commit, push, and PR creation) inside this created worktree directory.** Do not edit files in the original working directory.
 
 ### 5. Implement and Verify (Inside the Worktree)
-
 1. Implement the code and tests inside the worktree directory in accordance with the specifications and technical requirements posted to the Issue in Step 3.
 2. If you encounter an unexpected edge case or specification gap during implementation where multiple interpretations exist, do not alter specifications arbitrarily—post the ambiguity/decision point directly as an Issue comment (if you cannot complete implementation as-is, do not create a PR; clean up the worktree, return to the original directory and original branch, exit, and report).
 3. After completing implementation, run all verification commands defined in the project inside the worktree directory (check `package.json` scripts, `Makefile`, `.github/workflows/` CI definitions, etc. for unit tests, integration tests, build checks, type checks, lint, etc.).
@@ -233,7 +221,6 @@ To avoid affecting any ongoing work in the original working directory (such as u
    - If any tests or build checks fail, fix all issues and repeat verification until **every check passes**.
 
 ### 6. Commit, Push, Create a PR (Pull Request), and Restore the Original Branch
-
 1. **Pre-check**: Confirm that all unit tests and build checks (including lint, type checks, etc.) defined in the project have passed. If any check has not been run or is failing, do not create a PR—return to Step 5 and resolve it.
 2. Confirm that the worktree is on the working branch (not the default branch).
 3. Stage the modified implementation and test files, and create a commit via `git-as-bot.mjs` following the project's commit conventions (or Conventional Commits):
@@ -255,7 +242,7 @@ To avoid affecting any ongoing work in the original working directory (such as u
      ```
 7. **Clean Up the Working Worktree and Restore the Original Branch**:
    - Change the current working directory back to the **original repository root** recorded in Step 1.
-   - Remove and clean up the temporary worktree (e.g., `git worktree remove <worktree-path>`, and `git worktree prune` if needed). _Because changes have already been committed and pushed, the worktree can be safely removed (if untracked files such as installed dependencies prevent removal, inspect and clean up unneeded build/dependency artifacts before removing)._
+   - Remove and clean up the temporary worktree (e.g., `git worktree remove <worktree-path>`, and `git worktree prune` if needed). *Because changes have already been committed and pushed, the worktree can be safely removed (if untracked files such as installed dependencies prevent removal, inspect and clean up unneeded build/dependency artifacts before removing).*
    - In the original repository root, check `git branch --show-current` and ensure you are **back on the exact branch that was active at the start** (if it changed for any reason, restore it with `git checkout <original-branch>`).
 8. Report the final results to the user (the referenced Issue, the Issue comment posted—either specifications/technical requirements or open questions—any `question` label or GitHub Project `Status` changes or warnings, created/modified source files, test/build verification results, **the URL of the created PR**, and confirmation that the worktree was removed and the original branch was restored).
 
@@ -273,7 +260,6 @@ Match the language of your comment to the language used in the existing Issue or
 Before proceeding with implementation, the following points require clarification or a decision.
 
 ### 1. [Title of Clarification Item]
-
 - **Background / Ambiguity**: (Which part of the specification or implementation is undefined)
 - **Options**:
   - A: (Description and pros/cons of Option A)
@@ -287,18 +273,15 @@ Before proceeding with implementation, the following points require clarificatio
 Before starting implementation on this Issue, I will proceed with the following specifications and technical requirements.
 
 ### Specifications & Functional Requirements
-
 - (Expected behavior and target scope)
 - (Edge cases and error handling behavior)
 
 ### Technical Requirements & Implementation Approach
-
 - **Approach**: (Chosen design and implementation strategy)
 - **Primary Target Files**: (Files/modules to be added or modified)
 - **Impact / Considerations**: (Compatibility, dependencies, etc.)
 
 ### Verification Plan
-
 - (Unit tests to add/update, build/lint/type checks to run, etc.)
 ```
 
@@ -308,11 +291,9 @@ Before starting implementation on this Issue, I will proceed with the following 
 Addressed the review feedback on this PR.
 
 ### Summary of Changes
-
 - **[Review Item / Comment Reference]**: (What was changed and commit SHA)
 
 ### Verification Results
-
 - `<command>`: (Passed / summary of results)
 ```
 
